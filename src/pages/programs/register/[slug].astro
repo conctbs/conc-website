@@ -94,6 +94,12 @@ if (!program) {
         <div class="rounded-[1.75rem] border border-stone-200 bg-white p-8 shadow-[0_20px_60px_-34px_rgba(41,37,36,0.38)]">
           {registrationAvailable ? (
             <>
+              <p id="registration-availability" role="status" hidden class="mb-5 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-700"></p>
+              {!DEMO_MODE && (
+                <p class="mb-5 text-sm text-stone-600">
+                  Already have an account? <a class="font-semibold text-red-700 underline" href="/member-login">Sign in before registering</a>.
+                </p>
+              )}
               <form id="registration-form" class="grid gap-5">
                 <input type="hidden" name="programSlug" value={program.slug} />
                 <label class="grid gap-2 font-semibold text-stone-900">
@@ -398,6 +404,29 @@ if (!program) {
 
         syncRegistrationKindFields();
         registrationKindInput?.addEventListener('change', syncRegistrationKindFields);
+
+        const availabilityNotice = document.getElementById('registration-availability');
+        if (availabilityNotice && !window.concDemoFetch) {
+          const baseUrl = String(strapiBaseUrl).replace(/\/+$/, '');
+          fetch(`${baseUrl}/programs/by-slug/${encodeURIComponent(programSlug)}`, { cache: 'no-store' })
+            .then((response) => response.ok ? response.json() : null)
+            .then((result) => {
+              const availability = result?.data?.availability;
+              if (!availability) return;
+              const notes = {
+                closed: 'Registration is closed for this program.',
+                not_open: 'Registration has not opened yet.',
+                full: 'The main program is full. Members who already registered can request an additional cohort or module.',
+                open: availability.availableSeats == null ? '' : `Seats remaining: ${availability.availableSeats}`,
+              };
+              availabilityNotice.textContent = notes[availability.status] ?? '';
+              availabilityNotice.hidden = !availabilityNotice.textContent;
+            })
+            .catch(() => {
+              availabilityNotice.textContent = 'Current seat availability will be checked when you submit.';
+              availabilityNotice.hidden = false;
+            });
+        }
 
         const existingMemberToken = (window.concDemoFetch ? window.sessionStorage : window.localStorage).getItem(authTokenStorageKey);
         if (existingMemberToken) {

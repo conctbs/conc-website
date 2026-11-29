@@ -242,6 +242,10 @@ export type Program = {
   outcomes: string[];
   seats: number | null;
   registrationEnabled: boolean;
+  availability?: {
+    status: "open" | "not_open" | "closed" | "full";
+    availableSeats: number | null;
+  };
   isForumEvent: boolean;
   forumSeriesLabel: string | null;
   registrationNote: string | null;
